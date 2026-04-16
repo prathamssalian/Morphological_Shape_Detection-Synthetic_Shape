@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Morphological Shape Detection Console</title>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Public+Sans:wght@400;500;600;700&display=swap');
+
+    :root {
+        --bg-1: #f2eee6;
+        --bg-2: #dce7ef;
+        --ink-1: #102335;
+        --ink-2: #415b73;
+        --panel: rgba(255, 255, 255, 0.74);
+        --line: rgba(16, 35, 53, 0.16);
+        --accent: #0f6f8d;
+        --accent-strong: #0a3f63;
+        --success: #2f8f57;
+        --radius-lg: 24px;
+        --radius-md: 14px;
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        min-height: 100vh;
+        font-family: 'Public Sans', 'Segoe UI', sans-serif;
+        color: var(--ink-1);
+        background:
+            radial-gradient(circle at 10% 15%, rgba(15, 111, 141, 0.28), transparent 38%),
+            radial-gradient(circle at 88% 12%, rgba(10, 63, 99, 0.3), transparent 35%),
+            linear-gradient(140deg, var(--bg-1), var(--bg-2));
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        overflow-x: hidden;
+        position: relative;
+    }
+
+    body::before,
+    body::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(14px);
+        z-index: 0;
+        animation: drift 12s ease-in-out infinite alternate;
+    }
+
+    body::before {
+        width: 220px;
+        height: 220px;
+        background: rgba(47, 143, 87, 0.22);
+        left: -30px;
+        bottom: -40px;
+    }
+
+    body::after {
+        width: 280px;
+        height: 280px;
+        background: rgba(15, 111, 141, 0.17);
+        right: -70px;
+        top: -60px;
+        animation-delay: 0.8s;
+    }
+
+    @keyframes drift {
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(20px, -16px) scale(1.08); }
+    }
+
+    .card {
+        width: min(760px, 100%);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-lg);
+        backdrop-filter: blur(8px);
+        box-shadow: 0 25px 55px rgba(16, 35, 53, 0.18);
+        padding: 28px;
+        display: grid;
+        gap: 20px;
+        position: relative;
+        z-index: 1;
+        animation: riseIn 0.85s ease;
+    }
+
+    @keyframes riseIn {
+        from {
+            opacity: 0;
+            transform: translateY(24px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .header {
+        display: grid;
+        gap: 6px;
+    }
+
+    .header h2 {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: clamp(2rem, 5vw, 2.7rem);
+        line-height: 1;
+        letter-spacing: 0.02em;
+    }
+
+    .header p {
+        color: var(--ink-2);
+        font-size: 0.96rem;
+    }
+
+    form {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        align-items: center;
+    }
+
+    input[type="file"] {
+        width: 100%;
+        border: 1px dashed rgba(10, 63, 99, 0.35);
+        border-radius: var(--radius-md);
+        padding: 10px 12px;
+        background: rgba(255, 255, 255, 0.76);
+        color: var(--ink-1);
+        font-size: 0.92rem;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    input[type="file"]:focus,
+    input[type="file"]:hover {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(15, 111, 141, 0.14);
+        outline: none;
+    }
+
+    button {
+        border: 0;
+        border-radius: var(--radius-md);
+        background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+        color: #fff;
+        padding: 12px 18px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 24px rgba(10, 63, 99, 0.24);
+    }
+
+    .result {
+        display: grid;
+        grid-template-columns: minmax(240px, 1fr) 200px;
+        gap: 18px;
+        padding: 16px;
+        border-radius: 18px;
+        border: 1px solid rgba(16, 35, 53, 0.1);
+        background: rgba(255, 255, 255, 0.7);
+        animation: reveal 0.7s ease;
+    }
+
+    @keyframes reveal {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .metrics h3 {
+        font-size: 1.12rem;
+        margin-bottom: 6px;
+    }
+
+    .metrics h4 {
+        font-size: 0.96rem;
+        color: var(--ink-2);
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+
+    .confidence-bar {
+        width: 100%;
+        height: 12px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: rgba(16, 35, 53, 0.12);
+    }
+
+    .confidence-fill {
+        height: 100%;
+        width: {{ (confidence * 100) if confidence else 0 }}%;
+        background: linear-gradient(90deg, var(--success), #64b37c);
+        border-radius: 999px;
+        transform-origin: left;
+        animation: fillBar 1.2s ease-out;
+    }
+
+    @keyframes fillBar {
+        from {
+            transform: scaleX(0);
+        }
+        to {
+            transform: scaleX(1);
+        }
+    }
+
+    .preview {
+        width: 100%;
+        height: 190px;
+        object-fit: cover;
+        border-radius: 12px;
+        border: 1px solid rgba(10, 63, 99, 0.18);
+        box-shadow: 0 10px 20px rgba(16, 35, 53, 0.15);
+        transition: transform 0.3s ease;
+    }
+
+    .preview:hover {
+        transform: scale(1.02);
+    }
+
+    @media (max-width: 720px) {
+        .card {
+            padding: 20px;
+        }
+
+        form {
+            grid-template-columns: 1fr;
+        }
+
+        button {
+            width: 100%;
+        }
+
+        .result {
+            grid-template-columns: 1fr;
+        }
+
+        .preview {
+            height: 220px;
+        }
+    }
+
+</style>
+</head>
+
+<body>
+
+<div class="card">
+    <div class="header">
+        <h2>Morphological Shape Detection Console</h2>
+        <p>Upload an image to classify geometric shapes with confidence insights.</p>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data">
+        <input type="file" name="file" required><br>
+        <button type="submit">Run Prediction</button>
+    </form>
+
+    {% if prediction %}
+    <div class="result">
+        <div class="metrics">
+            <h3>Predicted Shape: {{ prediction }}</h3>
+            <h4>Confidence Score: {{ (confidence * 100) | round(2) }}%</h4>
+            <div class="confidence-bar">
+                <div class="confidence-fill"></div>
+            </div>
+        </div>
+        <img class="preview" src="{{ img_path }}" alt="Uploaded shape preview">
+    </div>
+    {% endif %}
+</div>
+
+</body>
+</html>
